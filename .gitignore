@@ -1,0 +1,22 @@
+# Generated exports (claude.ai bundle, backup zips)
+export/
+
+# Personal scratch copies from tools/TESTING-PHASE1.md
+tools/my-rules/
+tools/my-games.csv
+
+# Never commit secrets or real player data
+.env
+.env.*
+*credentials*
+*.key
+
+# Packages (none are used, but just in case)
+node_modules/
+
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+*.tmp
