@@ -1,0 +1,8 @@
+Home,Away,Home score,Away score,Type,Forfeit
+Team A,Team B,21,19,,
+Team C,Team D,21,20,,
+Team A,Team C,26,24,,
+Team B,Team D,22,19,,
+Team D,Team A,21,21,,
+Team C,Team B,21,0,,TRUE
+Team B,Team A,25,0,,TRUE

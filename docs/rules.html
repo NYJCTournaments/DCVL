@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DCVL Rules</title>
+  <meta name="description" content="DCVL tournament rules: scoring, divisions and tie-breakers, with a sample standings table.">
+  <link rel="stylesheet" href="css/site.css">
+  <script type="module" src="js/rules-page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <p class="eyebrow">DCVL Tournament</p>
+      <h1>Rules</h1>
+      <p id="source" class="source">Loading rules…</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="locked" class="banner" hidden></div>
+
+    <section id="errors" class="errors" hidden>
+      <h2>These rules can't be used yet</h2>
+      <p>Fix these in the Google Sheet. Standings stay hidden until every problem is fixed.</p>
+      <ul id="error-list"></ul>
+    </section>
+
+    <section id="rules" hidden>
+      <h2>Scoring</h2>
+      <p class="note" id="scoring-summary"></p>
+      <div id="game-types" class="cards"></div>
+
+      <h2>Divisions</h2>
+      <div id="divisions" class="cards"></div>
+    </section>
+
+    <section id="sample" hidden>
+      <h2>Sample standings</h2>
+      <p class="note">Fake teams and games, ranked under the rules above. Tap a team to see why it's in that position.</p>
+      <div id="division-tabs" class="tabs" role="tablist" aria-label="Division"></div>
+      <div id="whatif" class="whatif"></div>
+      <div id="table" class="table-wrap"></div>
+      <div id="sample-notes"></div>
+    </section>
+  </main>
+</body>
+</html>
