@@ -1,0 +1,5 @@
+# Same line endings (LF) on every machine, so diffs stay clean between PCs.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
