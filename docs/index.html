@@ -1913,10 +1913,10 @@ const { loadSiteConfig, loadSettings, loadSheetTabs } = __m9;
 const { el, $ } = __m10;
 const { scheduleView, standingsView, playoffsView, rostersView, sponsorsView, rulesView } = __m11;
 const PAGES = {
+  rosters: { title: '👥 Rosters', render: rostersView },
   schedule: { title: '📅 Schedule', render: scheduleView },
   standings: { title: '📊 Standings', render: standingsView },
   playoffs: { title: '🏆 Playoffs', render: playoffsView },
-  rosters: { title: '👥 Rosters', render: rostersView },
   sponsors: { title: '🤝 Sponsors', render: sponsorsView },
   rules: { title: '📜 Rules', render: rulesView, noDivision: true },
 };
