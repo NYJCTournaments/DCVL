@@ -1,7 +1,7 @@
 # DCVL Tournament App — Project Instructions
 
 Annual volleyball tournament app for DCVL (Diamond & Colorstone Volleyball League).
-Built to be reused every year: a new season = copy template sheets + edit the Rules, GameTypes and Divisions tabs.
+Built to be reused every year: a new season = a fresh copy of the Google Sheet + check docs/data/settings/.
 Owner: AL. Tournament: Sun Feb 7, 2027 (rain date Feb 14).
 
 ## Working rules (non-negotiable)
@@ -15,21 +15,20 @@ Owner: AL. Tournament: Sun Feb 7, 2027 (rain date Feb 14).
 - Never put real player data in this repo or in tests. Use fake fixture data only.
 
 ## Architecture
-- `docs/` — public read-only website, served by GitHub Pages from the /docs folder (org: nyjctournaments). Plain HTML/CSS/JS ES modules, no build step.
-- `docs/engine/` — pure JS standings, tie-breaker, bracket, score-validation and rules-parsing logic. No DOM, no network. Fully unit-tested. Lives inside `docs/` so GitHub Pages serves it to the site.
-- `auction/` — local-first auction console + projector view. Must work with NO internet; exports results to CSV for the Rosters sheet.
-- `apps-script/` — Google Apps Script for the private Ops Sheet (form import, draws, shirt workflow, email). AL deploys it manually.
-- Tournament rules live in the Public Data Sheet tabs **Rules** (WP per win, restart on partial, rules locked), **GameTypes** (points to win, hard cap, win by 2, forfeit score) and **Divisions** (teams, format, games per team, cut line, tie-breaker order). The site reads them on every load; `docs/engine/config.js` validates them and refuses to rank on invalid rules. Templates and demo data: `docs/data/demo/*.csv`.
-- **Games** tab: one row per game — `Division, Home, Away, Home score, Away score, Type` (default League), `Forfeit` (TRUE/FALSE). Both scores blank = not played yet. Read by `docs/engine/games.js`.
-- `docs/site.config.json` — only the Public Data Sheet ID (`null` = use the demo CSVs).
-- `docs/rules.html` — Rules page: plain-English rules, rule errors, sample standings with what-if tie-breaker controls (never saved).
-- `tools/` — local-only helpers, not served: `serve.mjs` (preview server), `try-rules.mjs` (command-line standings on mock data), `mock/` (fake games).
-- Rule edits take effect immediately and re-rank games already played. Protect the three rules tabs in Sheets (owner-only) before the event; the "Rules locked" setting is display-only.
-- Two Google Sheets: **Private Ops Sheet** (all PII, ratings, never published) and **Public Data Sheet** (display data only, published to web, score tabs edit-protected).
+- **Display only (decided 2026-12-15), same model as JCC Basketball:** ONE public Google Sheet with six tabs → read-only website refreshed every 60 s. No messaging, email, logins or forms.
+- `docs/` — public read-only website, served by GitHub Pages from the /docs folder (org: nyjctournaments). Plain HTML/CSS/JS ES modules, no build step. `docs/index.html` (+ `js/app.js`, `js/views.js`, `js/dom.js`) is the site, laid out like the JCC Basketball site: Schedule, Standings, Playoffs, Rosters, Sponsors, Rules, with a division bar. Styles: `docs/css/app.css` (JCC palette, no web fonts).
+- `docs/engine/` — pure JS Sheet reader, standings, tie-breaker, bracket, score-validation and rules-parsing logic. No DOM, no network. Fully unit-tested. Lives inside `docs/` so GitHub Pages serves it to the site.
+- **Google Sheet tabs** (read by NAME; only the listed columns are ever read): **Teams** (Division, Team), **Players** (Division, Team, Player, Jersey), **Schedule** (Game ID, Division, Round, Date, Time, Court, Home, Away, Home Score, Away Score, Forfeit), **Sponsors** (Division, Team, Company, Names: one row per sponsor, several per team allowed, blank Team = tournament sponsor), **Event** (Setting, Value: Name, Subtitle, Date, Rain Date, Venue, Address, Announcement), **Rules** (Title, Google Doc URL, optional Division: rules and playing format are Google Docs, shown as link buttons). Round = League, QF1–4, SF1–2, Final G1–G3, Eliminator, Tie-break, Chit. Blank playoff teams are filled from standings/bracket.
+- **Rule settings are NOT in the Sheet**: `docs/data/settings/` Rules.csv (WP per win, restart on partial), GameTypes.csv (points to win, hard cap, win by 2, forfeit score), Divisions.csv (teams, format, games per team, cut line, tie-breaker order). `docs/engine/config.js` validates them and the site refuses to start on invalid rules.
+- `docs/data/demo/` — FAKE data for all six tabs, shown while `sheetId` is null. `tools/make-demo.mjs` writes it; `tools/make-template.mjs` turns it into `export/DCVL-Sheet-Template.xlsx` for creating the real Sheet.
+- `docs/site.config.json` — `{ sheetId, refreshSeconds, logo }`. Live Sheet ID: `1WXu4Si2h1h74sYXy8Mk05uyhPblLix2KEhBVbuwLo3U` (public, view-only; set `null` to fall back to demo data).
+- `docs/rules.html` — tie-breaker explainer: plain-English rules plus sample standings with what-if controls (never saved).
+- `tools/` — local-only helpers, not served: `serve.mjs` (preview server), `make-demo.mjs`, `make-template.mjs`, `try-rules.mjs` (command-line standings on mock data), `mock/` (fake games).
+- `auction/` and `apps-script/` — earlier ideas, not started, out of scope under the display-only design unless AL asks.
 
 ## Lessons carried over from JCC Basketball (must follow)
 - Never use AbortController/signal with fetch ("AbortSignal object could not be cloned").
-- Never test Sheets fetches via file:// (CORS "origin null"). Serve `docs/` over http with `node tools/serve.mjs` (plain Node, localhost only), then open http://localhost:8000/rules.html. AL's PC is Windows with no Python, so not `python3 -m http.server`.
+- Never test Sheets fetches via file:// (CORS "origin null"). Serve `docs/` over http with `node tools/serve.mjs` (plain Node, localhost only), then open http://localhost:8000/. AL's PC is Windows with no Python, so not `python3 -m http.server`.
 - Fetch pattern: `https://docs.google.com/spreadsheets/d/[SHEET_ID]/gviz/tq?tqx=out:csv&sheet=[TAB_NAME]&t=[timestamp]` with `{ credentials: "omit", mode: "cors" }`. Fetch by tab NAME, not GID.
 - Google Docs (rules): plain links with target="_blank", never iframes.
 - Logo and images are separate files, never base64 inside HTML.
@@ -38,15 +37,16 @@ Owner: AL. Tournament: Sun Feb 7, 2027 (rain date Feb 14).
 ## Privacy
 - Public site shows: team names, player display names, jersey numbers, schedule, scores, standings, sponsors.
 - Never public: phone, email, age/DOB, shirt sizes, player ratings, auction purse internals before announcement.
-- Boys (Next Gen) division includes minors: display name format is configurable (default first name + last initial).
+- Next Gen division (mixed: boys, girls and women) includes minors: display name format is configurable (default first name + last initial).
 
 ## Divisions (2027 season)
 | Division | Teams | League | Playoffs |
 |---|---|---|---|
-| Pro (≤36) | 10 | 5 games each (partial schedule, random draw) | Top 8 → QF |
-| Masters (37+) | 8 | 5 games each (partial schedule, random draw) | All 8 → QF |
-| Next Gen Boys | 3 | Double round robin (4 each) | #1 → Final; #2 v #3 eliminator to 25 |
-| Women | 5 | Single round robin (4 each) | Top 4 → SF |
+| Pro (≤36) | 8 | 5 games each (partial schedule, random draw) | All 8 → QF (current default; AL to confirm qualification rules) |
+| Masters (37+) | 8 | 5 games each (partial schedule, random draw) | All 8 → QF (current default; AL to confirm) |
+| Next Gen (boys, girls and women) | 6 | Single round robin (5 each) (placeholder) | **Format pending from AL**; site shows "posted soon" |
+
+Women division dropped for 2027 (AL, 2026-12-16). Settings: `docs/data/settings/Divisions.csv`. Engine tests use the original four-division setup frozen in `docs/engine/test/data/`.
 
 Team counts are config values; final counts depend on registration.
 
@@ -61,7 +61,8 @@ Team counts are config values; final counts depend on registration.
 
 ## Bracket
 - QF: 1v8, 2v7, 3v6, 4v5 (QF1..QF4). SF: W(QF1) v W(QF4), W(QF2) v W(QF3).
-- Women SF: 1v4, 2v3.
+- Women SF: 1v4, 2v3 (engine still supports it; no Women division in 2027).
+- Brand: logo `docs/img/dcvl-logo.jpg`; colors from the logo: saffron #FF9934, green #1A880D, blue #0052A3, red #E01529 (header #003B78).
 
 ## Standings & tie-breakers (applied in this order; override simple WP/PD sort)
 1. Sort by WP.

@@ -5,7 +5,7 @@ import { parseGames, gamesForDivision, teamsFromGames } from '../games.js';
 import { parseConfig, divisionOptions } from '../config.js';
 import { rankStandings } from '../tiebreak.js';
 
-const demo = (name) => readFileSync(new URL(`../../data/demo/${name}.csv`, import.meta.url), 'utf8');
+const demo = (name) => readFileSync(new URL(`./data/${name}.csv`, import.meta.url), 'utf8');
 
 test('reads games, defaults Type to league, reads Forfeit', () => {
   const { games, errors } = parseGames(
@@ -56,7 +56,7 @@ test('filters by division and lists teams in order of appearance', () => {
 // The Rules page sample must keep showing each tie-breaker situation.
 test('demo sample games show the intended situations under the 2027 rules', () => {
   const { config } = parseConfig({ rules: demo('Rules'), gameTypes: demo('GameTypes'), divisions: demo('Divisions') });
-  const { games, errors } = parseGames(demo('Games'));
+  const { games, errors } = parseGames(demo('SampleGames'));
   assert.deepEqual(errors, []);
   const rank = (division) => {
     const g = gamesForDivision(games, division);

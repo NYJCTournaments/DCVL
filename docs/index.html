@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>DCVL Volleyball</title>
+  <meta name="description" content="DCVL volleyball tournament: live schedule and scores, standings, playoffs, rosters, sponsors and rules.">
+  <meta name="theme-color" content="#003b78">
+  <link rel="icon" href="img/dcvl-logo.jpg">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <img id="logo" class="logo-img" alt="DCVL logo" hidden>
+    <div id="logo-ball" class="logo-ball" aria-hidden="true">🏐</div>
+    <div>
+      <div class="site-sub" id="event-sub">Loading…</div>
+    </div>
+    <div class="header-right">
+      <div class="sync-badge" role="status" aria-live="polite">
+        <div class="sync-dot syncing" id="sync-dot"></div>
+        <span id="sync-text">Connecting…</span>
+      </div>
+      <button class="refresh-btn" id="refresh" type="button" title="Get the latest scores now">🔄 Refresh</button>
+    </div>
+  </div>
+  <nav class="pages" id="nav" aria-label="Pages"></nav>
+  <div class="div-bar"><div class="div-bar-inner" id="divisions" aria-label="Division"></div></div>
+</header>
+
+<main>
+  <details id="problems" class="problems" hidden></details>
+  <div id="announce"></div>
+  <div id="view"><div class="card"><p class="empty">Loading from Google Sheets…</p></div></div>
+</main>
+
+<footer id="footer">DCVL · Diamond &amp; Colorstone Volleyball League</footer>
+</body>
+</html>

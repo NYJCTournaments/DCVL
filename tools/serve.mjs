@@ -47,6 +47,6 @@ createServer(async (req, res) => {
     send(res, 404, 'Not found');
   }
 }).listen(PORT, '127.0.0.1', () => {
-  console.log(`Serving docs/ at http://localhost:${PORT}/rules.html`);
+  console.log(`Serving docs/ at http://localhost:${PORT}/`);
   console.log('Press Ctrl+C to stop.');
 });

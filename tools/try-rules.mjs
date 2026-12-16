@@ -21,7 +21,7 @@ const flag = (name) => {
   const [, value] = args.splice(i, 2);
   return value;
 };
-const rulesDir = flag('--rules') ?? 'docs/data/demo';
+const rulesDir = flag('--rules') ?? 'docs/data/settings';
 const resolutionsFile = flag('--resolutions');
 const [division, gamesFile] = args;
 if (!division || !gamesFile) {

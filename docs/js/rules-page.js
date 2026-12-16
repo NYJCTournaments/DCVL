@@ -5,9 +5,9 @@
 import { parseConfig, divisionOptions, formatError } from '../engine/config.js';
 import { rankStandings, TIE_BREAKERS } from '../engine/tiebreak.js';
 import { parseGames, gamesForDivision, teamsFromGames } from '../engine/games.js';
-import { loadTabs } from './load-data.js';
+import { loadSettings } from './load-data.js';
 
-const TAB_NAMES = ['Rules', 'GameTypes', 'Divisions', 'Games'];
+const TAB_NAMES = ['Rules', 'GameTypes', 'Divisions', 'SampleGames'];
 
 const TIE_BREAKER_TEXT = {
   H2H: 'Head-to-head (only when exactly two teams are tied; must have won every meeting)',
@@ -62,21 +62,19 @@ function cutText(d) {
 async function main() {
   let data;
   try {
-    data = await loadTabs(TAB_NAMES);
+    data = await loadSettings(TAB_NAMES);
   } catch (e) {
     showErrors([e.message]);
     $('source').textContent = 'Rules could not be loaded.';
     return;
   }
 
-  const time = data.loadedAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   $('source').replaceChildren(
-    el('strong', {}, data.source === 'demo' ? 'Demo data' : 'Live Google Sheet'),
-    data.source === 'demo' ? ' (no Google Sheet connected yet)' : '',
-    ` · loaded ${time}`,
+    el('a', { href: './' }, '← Back to the tournament site'),
+    ' · rules from the site settings; sample games are made up',
   );
 
-  const ruleFailures = data.failures.filter((f) => !f.includes('Games tab'));
+  const ruleFailures = data.failures.filter((f) => !f.includes('SampleGames tab'));
   const { config, errors } = parseConfig({
     rules: data.tabs.Rules, gameTypes: data.tabs.GameTypes, divisions: data.tabs.Divisions,
   });
@@ -92,12 +90,12 @@ async function main() {
   }
   renderRules(config);
 
-  const parsed = parseGames(data.tabs.Games);
+  const parsed = parseGames(data.tabs.SampleGames);
   state.games = parsed.games;
   $('sample').hidden = false;
-  if (data.tabs.Games == null || parsed.errors.length) {
-    const problems = data.tabs.Games == null
-      ? data.failures.filter((f) => f.includes('Games tab'))
+  if (data.tabs.SampleGames == null || parsed.errors.length) {
+    const problems = data.tabs.SampleGames == null
+      ? data.failures.filter((f) => f.includes('SampleGames tab'))
       : parsed.errors.map(formatError);
     $('sample-notes').replaceChildren(el('div', { class: 'warn' }, 'Sample games could not be loaded: ', problems.join(' ')));
     return;

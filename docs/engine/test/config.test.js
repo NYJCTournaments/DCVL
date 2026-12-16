@@ -7,7 +7,7 @@ import { rankStandings } from '../tiebreak.js';
 import { computeTable } from '../standings.js';
 import { teams, league, proCut, twoWayH2H } from './fixtures.js';
 
-const demo = (name) => readFileSync(new URL(`../../data/demo/${name}.csv`, import.meta.url), 'utf8');
+const demo = (name) => readFileSync(new URL(`./data/${name}.csv`, import.meta.url), 'utf8');
 const DEMO = { rules: demo('Rules'), gameTypes: demo('GameTypes'), divisions: demo('Divisions') };
 
 function withTab(tab, text) {

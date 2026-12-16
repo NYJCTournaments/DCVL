@@ -32,7 +32,7 @@ node --test "docs/engine/**/*.test.js"
 
 ## Step 2 — Make your own copy of the rules to play with
 
-This leaves the real templates in `docs/data/demo` untouched.
+This leaves the real templates in `docs/data/settings` untouched.
 
 ```powershell
 Copy-Item docs\data\demo tools\my-rules -Recurse

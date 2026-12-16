@@ -5,8 +5,10 @@
 *where the build stands*, *why things are the way they are*, and *what comes next*.
 
 - Owner: AL (Alpesh Shah). Tournament: Sun Feb 7, 2027 (rain date Feb 14).
-- Last updated: 2026-11-05, at the end of Phase 2.
-- Engine tests: **125 passing** (`node --test "docs/engine/**/*.test.js"`).
+- Last updated: 2026-12-16 (divisions now Pro 8 / Masters 8 / Next Gen 6 (division name is exactly "Next Gen"; mixed boys, girls and women), Women dropped; DCVL logo and logo colors; Next Gen playoff format pending).
+- GitHub: **https://github.com/NYJCTournaments/DCVL** (public). AL uploads files **manually
+  through the browser**: Claude never pushes, and must not add a git remote.
+- Engine tests: **146 passing** (`node --test "docs/engine/**/*.test.js"`).
 
 ---
 
@@ -14,207 +16,206 @@
 
 | Area | State |
 |---|---|
-| `docs/engine/` — scoring, standings, tie-breakers, rules parsing, games reader | **Done**, fully tested |
-| Rules live in Google Sheet tabs (Rules, GameTypes, Divisions, Games) | **Done** with demo CSVs; real Sheet **not created yet** |
-| `docs/rules.html` — Rules page + sample standings + what-if | **Done**, browser-checked (desktop, phone, dark mode) |
-| `tools/` — preview server, command-line tester, mock data | **Done** |
-| Phase 3 — public scores / standings / bracket pages | **Not started** |
-| Bracket logic in the engine (QF/SF/Final pairings) | **Not started** |
-| Organizer entry of chit draws / eliminator results (a Sheet tab) | **Not started** — engine supports it, nothing reads it yet |
-| `auction/` (local-first auction console) | **Not started** |
-| `apps-script/` (Ops Sheet automation) | **Not started** |
-| Git | Local repo, 1 commit. **Not on GitHub yet** (AL pushes) |
+| **Architecture (2026-12-15)** | Display only, like JCC Basketball: ONE Google Sheet with 6 tabs → `docs/index.html`, refreshed every 60 s. No messaging, email, logins or forms. |
+| `docs/index.html`: Schedule, Standings, Playoffs, Rosters, Sponsors, Rules (JCC layout, `css/app.css`) | **Done**; browser-checked on desktop and phone with demo data and the live Sheet (light theme only, like JCC) |
+| `docs/engine/`: scoring, standings, tie-breakers, Sheet reader, bracket, tournament | **Done**, 146 tests |
+| Rule settings (scoring, divisions, cut lines, tie-breaker order) | Moved OUT of the Sheet into `docs/data/settings/*.csv` (already set to the 2027 rules) |
+| Sheet template `export/DCVL-Sheet-Template.xlsx` | **Done** (`node tools/make-template.mjs`); opens cleanly in Excel |
+| Real Google Sheet | **Connected** (ID in docs/site.config.json) and tested live on localhost. AL still needs to replace the Sponsors and Rules tabs with the new formats (export/Sponsors-tab.csv, export/Rules-tab.csv) |
+| Logo and colors | **Done**: `docs/img/dcvl-logo.jpg` (600 px), palette from the logo in `css/app.css` |
+| Playoff qualification rules | **Waiting on AL**. Pro and Masters default to all 8 → QF 1v8, 2v7, 3v6, 4v5 → SF → best-of-3 Final. Next Gen (6) shows "format posted soon" |
+| `docs/rules.html` | Kept as the "how tie-breakers work" explainer (settings + made-up sample games); linked from Standings and Rules |
+| `auction/`, `apps-script/` | Not started; out of scope under the display-only design |
 
 ## 2. How to run things (Windows, PowerShell)
 
 Prerequisites: **Node.js LTS** (`winget install OpenJS.NodeJS.LTS`) and **Git**. No other
-packages — the project has zero dependencies by design.
+packages: the project has zero dependencies by design.
 
 ```powershell
 cd $HOME\Documents\DCVL                    # or wherever you cloned it
-node --test "docs/engine/**/*.test.js"     # expect: tests 125, pass 125, fail 0
-node tools/serve.mjs                        # then open http://localhost:8000/rules.html
+node --test "docs/engine/**/*.test.js"     # expect: tests 146, pass 146, fail 0
+node tools/serve.mjs                        # then open http://localhost:8000/
+node tools/make-demo.mjs                    # regenerate the fake demo CSVs (docs/data/demo)
+node tools/make-template.mjs                # build export/DCVL-Sheet-Template.xlsx from them
 node tools/try-rules.mjs Pro tools/mock/pro-round1.csv   # command-line standings
 node tools/make-bundle.mjs                  # rebuild export/DCVL-bundle.md for claude.ai
 ```
-
-Hand-testing guide for the engine: [tools/TESTING-PHASE1.md](tools/TESTING-PHASE1.md).
 
 ## 3. File map
 
 ```
 CLAUDE.md                 permanent project rules (read first)
 HANDOFF.md                this file
-docs/                     everything GitHub Pages will serve
-  rules.html              Rules page
-  site.config.json        { "sheetId": null }  null = use demo CSVs
-  css/site.css            styles; light/dark tokens on :root; no external fonts/CDNs
-  js/load-data.js         fetches tabs (demo CSVs or Google Sheet gviz CSV by tab NAME)
-  js/rules-page.js        builds the Rules page; Sheet values inserted as text only
-  data/demo/              Rules.csv, GameTypes.csv, Divisions.csv, Games.csv
-                          = demo data AND the templates to import into the real Sheet
+docs/                     everything GitHub Pages serves
+  index.html              the live site, JCC layout (hash routes #/standings/Pro …)
+  css/app.css             live-site styles (JCC palette); css/site.css is for rules.html
+  rules.html              tie-breaker explainer with what-if controls
+  site.config.json        { sheetId, refreshSeconds, logo }  sheetId null = demo CSVs
+  css/site.css            styles; light/dark tokens; no external fonts/CDNs
+  js/app.js               loads settings once, Sheet tabs every refreshSeconds, routing,
+                          header sync status, organizer "things to fix" box, change highlight
+  js/views.js             one function per page (schedule, standings, playoffs, rosters,
+                          sponsors, rules)
+  js/dom.js               el() helper: every Sheet value goes in as TEXT, never HTML
+  js/load-data.js         fetch: settings files, Sheet tabs by NAME (gviz CSV, headers=1)
+  js/rules-page.js        rules.html
+  data/settings/          Rules.csv, GameTypes.csv, Divisions.csv (the 2027 rules),
+                          SampleGames.csv (made-up games for rules.html)
+  data/demo/              Teams, Players, Schedule, Sponsors, Event, Rules .csv: FAKE data
+                          shown while sheetId is null (generated by tools/make-demo.mjs)
   engine/                 pure JS, no DOM, no network
-    scoring.js            validateScore(game, {gameTypes, forfeitScores})
-    standings.js          computeTable(teams, games) → rows, accepted, rejected
-    tiebreak.js           rankStandings(teams, games, options) — full ladder
-    config.js             parseConfig({rules, gameTypes, divisions}) → {config, errors}
-                          divisionOptions(config, name) → engine options
-    games.js              parseGames(csv), gamesForDivision, teamsFromGames
-    csv.js                CSV reader (gviz quoting)
-    index.js              re-exports
-    test/                 node:test files + fixtures.js (fake data only)
+    sheet.js              parseSheet(tabs): reads the 6 tabs, column WHITELIST, round names,
+                          Sheets date/time formats, https-only links
+    tournament.js         buildTournament(config, sheet): validates every score, standings
+                          per division, Tie-break/Chit rows → resolutions, bracket, labels
+    bracket.js            buildBracket(): QF8 / SF4 / ELIM3 (Boys) / F2 plans, best-of-3 Final
+    scoring.js, standings.js, tiebreak.js, config.js, games.js, csv.js, index.js
+    test/                 node:test files (fake data only)
 tools/                    local helpers, NOT served
-  serve.mjs               preview server, localhost only, no packages
-  try-rules.mjs           rank a mock games CSV under a rules folder, print reasons
-  make-bundle.mjs         builds export/DCVL-bundle.md (all files in one, for claude.ai)
-  mock/                   fake games for try-rules
-  TESTING-PHASE1.md       step-by-step manual test guide
+  serve.mjs               preview server, localhost only
+  make-demo.mjs           writes the fake demo CSVs
+  make-template.mjs       writes export/DCVL-Sheet-Template.xlsx (zlib only, no packages)
+  try-rules.mjs, mock/, TESTING-PHASE1.md   Phase 1 engine testing helpers
+  make-bundle.mjs         builds export/DCVL-bundle.md
 .claude/settings.json     Claude Code permissions (deny git push, npm install, curl…)
 ```
 
-## 4. Engine API in one screen
+## 4. The Google Sheet (one Sheet, six tabs, read by tab NAME)
 
-```js
-import { parseConfig, divisionOptions, parseGames, gamesForDivision,
-         teamsFromGames, rankStandings, validateScore } from './engine/index.js';
+| Tab | Columns (header row 1; order doesn't matter, extra columns are ignored) |
+|---|---|
+| Teams | Division, Team |
+| Players | Division, Team, Player, Jersey |
+| Schedule | Game ID, Division, Round, Date, Time, Court, Home, Away, Home Score, Away Score, Forfeit |
+| Sponsors | Division, Team, Company, Names (one row per sponsor; a team can have several; blank Team = tournament sponsor) |
+| Event | Setting, Value (Name, Subtitle, Date, Rain Date, Venue, Address, Announcement) |
+| Rules | Title, Google Doc URL, optional Division (shown as link buttons, like JCC) |
 
-const { config, errors } = parseConfig({ rules, gameTypes, divisions }); // CSV text of each tab
-// errors: [{ tab, row, message }] — config is null if ANY error (never rank on half-valid rules)
+- **Round**: League, QF1–QF4, SF1, SF2, Final G1–G3 (or one "Final" row = one-game final),
+  Eliminator (Boys #2 v #3, to 25), Tie-break (game to 15 for a tie across a cut line),
+  Chit (Home = team the draw placed higher; 2-team ties only).
+- Playoff rows may leave Home/Away blank: the bracket fills them from the standings once every
+  league game in the division is final. A typed team name always overrides.
+- Only whitelisted columns are read (`engine/sheet.js` COLUMNS), so a stray private column
+  never reaches the site. Links must be https.
+- Invalid scores (e.g. 21–20) are shown as "Score being checked", NOT counted, and listed in
+  the organizer box at the top of every page with the Sheet row number.
 
-const { games } = parseGames(gamesCsv);
-const g = gamesForDivision(games, 'Pro');
-const result = rankStandings(teamsFromGames(g), g, {
-  ...divisionOptions(config, 'Pro'),
-  resolutions: [ // organizer entries (not wired to a Sheet tab yet)
-    { type: 'chit', teams: ['A','B'], order: ['B','A'], enteredBy, enteredAt, note },
-    { type: 'eliminator', teams: ['C','D'], game: { home:'C', away:'D', homeScore:15, awayScore:12 } },
-  ],
-});
-// result.standings[i] = { rank|null, status: RANKED|CHIT_REQUIRED|ELIMINATOR_REQUIRED,
-//   team, row:{played,wins,losses,wp,pf,pa,pd}, decidedBy:{rule, detail}, tiedPositions?, tiedWith? }
-// result.rejected = invalid games with reasons; result.warnings; result.resolutionsApplied
-```
+## 5. Decisions made (and why): don't re-litigate without AL
 
-`decidedBy.detail` is a `; `-separated explanation (the UI splits it into bullet points).
-
-## 5. Decisions made (and why) — don't re-litigate without AL
-
-1. **Rules are edited in Google Sheet tabs**, not a local settings page or JSON file. AL chose
-   this for flexibility (edit from a phone). Consequence: rule edits apply immediately and
-   re-rank games already played. Mitigation = Google Sheets tab protection (owner-only);
-   the "Rules locked" setting is **display-only** and can't enforce anything.
-2. **Tie-breakers are a configurable ordered list per division**: `H2H`, `PD`, `PF` (points
-   scored), `RATIO` (scored ÷ conceded). 2027 default is `H2H, PD`. Chit / eliminator always last.
-3. **H2H applies only to exactly two tied teams, and only if one won every meeting** between
-   them. Covers single meeting, Boys 2–0 (applies) and Boys 1–1 (skipped).
-4. **Restart on partial** (default TRUE): when a criterion separates some tied teams but not
-   all, the still-tied subgroup restarts at the top of the list. FALSE = continue with the
-   next criterion. (Recursion always shrinks the group, so it terminates.)
-5. **A tie that crosses a cut line is never settled by chit** → `ELIMINATOR_REQUIRED`. A tie
-   that ends exactly on the cut (e.g. 7–8 with cut 8) is seeding only → chit.
-6. **Forfeit counts in PD** as recorded (21–0 → +21/−21). Forfeit scores are configurable.
-7. **3+ team eliminator**: CLAUDE.md doesn't define the format, so the engine only flags it
-   and accepts an organizer-entered order. **Open question for AL.**
-8. **Engine lives in `docs/engine/`** so GitHub Pages can serve it (Pages serves only `docs/`).
-9. **Bad data never silently changes rankings**: invalid scores are excluded and listed with
-   a reason; invalid rules block ranking entirely and list every problem (tab, row, message).
-10. **Games tab format** (also the Phase 3 Scores format):
-    `Division, Home, Away, Home score, Away score, Type, Forfeit`. Both scores blank = unplayed.
-11. **Rules page is public** once pushed, but not linked from the main menu until Phase 3.
-12. **What-if controls use ↑ ↓ buttons, not drag** (drag is unreliable on phones). Never saved.
-13. **Game type keys**: rows in GameTypes are keyed by lower-cased Type name. `league` and
-    `eliminator` are required (standings and tie-break eliminators use them).
+1. **Display-only, one Sheet (2026-12-15)**, same model as JCC Basketball. AL only types
+   content; the site does the maths.
+2. **Rule settings live in the repo** (`docs/data/settings/`), not the Sheet. They change at
+   most once a season; keeping them out of the Sheet means a tournament-day typo can't
+   re-rank everything. To change a rule, edit the CSV (or ask Claude) and upload.
+   (Supersedes the earlier "rules in Sheet tabs" decision.)
+3. **Tie-breakers are a configurable ordered list per division**: `H2H`, `PD`, `PF`, `RATIO`.
+   2027 default is `H2H, PD`. Chit / tie-break game always last.
+4. **H2H applies only to exactly two tied teams, and only if one won every meeting.**
+5. **Restart on partial** (default TRUE).
+6. **A tie that crosses a cut line is never settled by chit** → "Tie-break game needed".
+7. **Forfeit counts in PD** as recorded (21–0).
+8. **3+ team chit draw or tie-break**: the Sheet can only express 2-team ones (Chit / Tie-break
+   rows). A 3+ team tie shows "needed" until AL decides a format. **Open question for AL.**
+9. **Bad data never silently changes rankings.**
+10. **Seeds fill in only when the division's league is complete** (shows "Now: <team>" until then).
+11. **Final is best of 3** unless the Schedule has exactly one Final row.
+12. **Game type keys** used by rounds: league, playoff, final game 3, eliminator (GameTypes.csv).
+13. **What-if controls (rules.html) use ↑ ↓ buttons, not drag.** Never saved.
 
 ## 6. Gotchas learned the hard way
 
-- **`node --test engine/` silently runs nothing on Node 22+** (it loads the folder's
-  package.json/index.js as a "test" and reports 1 pass). Always use the quoted glob.
-- **No Python on AL's PC** — `python` is only the Microsoft Store stub. Use `node tools/serve.mjs`.
+- **`node --test engine/` silently runs nothing on Node 22+.** Always use the quoted glob.
+- **No Python on AL's PC.** Use `node tools/serve.mjs`.
 - **After installing Node, open a new terminal** or `node` isn't on PATH.
-- **Excel turns `21-0` into a date.** Edit CSVs in Notepad; in Google Sheets format the
-  Forfeit score column as Plain text.
-- **gviz returns the FIRST tab if the tab name is misspelled.** Symptom on the Rules page:
-  "Missing column…" errors. Tab names must be exactly `Rules`, `GameTypes`, `Divisions`, `Games`.
+- **gviz returns the FIRST tab if the tab name is misspelled.** The site detects it (missing
+  columns) and says "Check the tab is named exactly …" in the organizer box.
+- **gviz blanks out cells whose type differs from most of their column.** The template sets
+  Jersey, Game ID and Court to Plain text, Date to date, Time to time. Keep those formats.
+- **A Sheet not shared "Anyone with the link: Viewer"** returns a Google sign-in page; the
+  site reports "the Sheet is not shared…".
 - **Fetch rules (from JCC Basketball)**: no AbortController; never test via file://; fetch by
   tab NAME with `&t=<timestamp>` and `{ credentials: "omit", mode: "cors" }`.
-- **Claude desktop's in-app browser** looked for `.claude/launch.json` in the *home* folder,
-  not the project. Workaround: start `node tools/serve.mjs` in the background and open the URL.
-  Its screenshots sometimes time out; `javascript_tool` / `find` were reliable for checks.
-- **Every Sheet value goes into the DOM as text** (the `el()` helper in rules-page.js never
-  uses innerHTML). Keep it that way — XSS rule in CLAUDE.md.
+- **Claude desktop's in-app browser**: start `node tools/serve.mjs` in the background and open
+  http://localhost:8000/. Module files are cached per page load: reload (not just a hash
+  change) after editing JS.
+- **GitHub's browser upload skips dot-files**: add them with **Add file → Create new file**.
+- **Every Sheet value goes into the DOM as text** (`js/dom.js` el()). Never use innerHTML.
 
 ## 7. What's next
 
-**Before Feb 7 (AL's tasks, no code):**
-1. Push this repo to GitHub (section 8).
-2. Create the **Public Data Sheet**; import the four CSVs from `docs/data/demo/` as tabs named
-   exactly Rules, GameTypes, Divisions, Games; publish to web; put the Sheet ID in
-   `docs/site.config.json`; open the Rules page and confirm it says "Live Google Sheet".
-3. **Protect** the Rules, GameTypes and Divisions tabs (owner-only).
-4. Decide the **3+ team eliminator** format.
+**AL, to go live:**
+1. Upload `export/DCVL-Sheet-Template.xlsx` to Google Drive → open it with Google Sheets →
+   **File → Save as Google Sheets**. Delete the .xlsx copy.
+2. **Share → General access → Anyone with the link → Viewer.** Everything in it is public.
+3. Send Claude the Sheet ID (between `/d/` and `/edit` in the address). Claude puts it in
+   `docs/site.config.json` and tests the live path.
+4. Send the logo image file.
+5. Replace the fake rows with real teams, players, schedule, sponsors, event info, rules.
+6. Upload the changed files to GitHub (section 8A), then **Settings → Pages → Deploy from a
+   branch → main → /docs**. Site: https://nyjctournaments.github.io/DCVL/
+7. Decide the 3+ team tie format (decision 8).
 
-**Phase 3 (next build — plan first, wait for AL's approval):**
-- Public pages: schedule & scores, standings with tap-to-explain (reuse the Rules page table),
-  bracket. Mobile-first. Shared header/nav. Link the Rules page.
-- Bracket engine: QF 1v8, 2v7, 3v6, 4v5; SF W(QF1) v W(QF4), W(QF2) v W(QF3); Women SF 1v4, 2v3;
-  Boys #1 → Final, #2 v #3 eliminator to 25; Final best of 3 (games 1–2 to 25, game 3 to 15).
-  Must not seed past an unresolved ELIMINATOR_REQUIRED / CHIT_REQUIRED.
-- A Sheet tab for organizer entries (chit draws, eliminator results) feeding `resolutions`.
-- Teams/rosters display (player display names; Boys = first name + last initial; no PII).
-- Wire the live Sheet path and test it for real (only the demo path has been tested).
-
-**Later:** `auction/` console + projector view (rules in CLAUDE.md), `apps-script/` for the
-private Ops Sheet.
-
-**Small cleanups noted (not urgent):** `tools/try-rules.mjs` has its own games-CSV reader —
-could switch to `engine/games.js`. `.claude/settings.json` still allows `python3 -m http.server`
-(harmless, unused).
+**Later (only if AL asks):** `auction/` console, `apps-script/`.
 
 ## 8. Moving between machines and instances
 
-### A. GitHub (the sync point) — AL does this once
-1. On github.com create a repo, e.g. `nyjctournaments/dcvl`. GitHub Pages on a free org
-   needs a **public** repo — fine, since the repo holds only fake data (never put real player
-   data in it). Don't add a README/.gitignore on GitHub (the repo already has them).
-2. On this PC:
+### A. GitHub — AL updates it by hand, never by `git push`
+Repo: **https://github.com/NYJCTournaments/DCVL** (public; it holds only fake data — never
+put real player data in it). AL chose manual browser uploads so nothing reaches GitHub
+without being seen first. **Claude must not run `git push` or add a git remote.** The local
+git repo exists only for history and diffs on AL's PC; its commits will not match GitHub's.
+
+**To upload changes:**
+1. Commit locally first (Claude can do this when asked), then make a clean copy of exactly
+   the committed files — no `.git`, no `export/`:
    ```powershell
    cd $HOME\Documents\DCVL
-   git remote add origin https://github.com/nyjctournaments/dcvl.git
-   git push -u origin main
+   git archive --format=zip -o $HOME\Desktop\DCVL-upload.zip HEAD
    ```
-3. Later, for the live site: repo **Settings → Pages → Deploy from branch → main / docs**.
+   Right-click the zip → **Extract All**.
+2. On GitHub: repo → **Add file → Upload files** → drag in the changed files (or everything
+   inside the extracted folder; same-path files are replaced) → commit message →
+   **Commit changes**.
+3. Dot-files (`.gitignore`, `.gitattributes`, `.claude/…`) are skipped by browser upload: add
+   or change them with **Add file → Create new file** (typing `/` in the name makes a folder).
+4. Files deleted locally must be deleted on GitHub by hand (open file → **⋯ → Delete file**).
+5. Optional check: ask Claude to compare GitHub with the local files. It downloads a
+   read-only copy into a scratch folder and reports missing/different files; it sends nothing.
+
+**Live site (later):** repo **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
+The site will then be at `https://nyjctournaments.github.io/DCVL/`.
 
 ### B. The other computer
-```powershell
-winget install OpenJS.NodeJS.LTS
-winget install Git.Git
-# open a NEW terminal, then:
-cd $HOME\Documents
-git clone https://github.com/nyjctournaments/dcvl.git DCVL
-cd DCVL
-git config user.name "Alpesh Shah"
-git config user.email "alpesh@nyjcommunity.org"
-node --test "docs/engine/**/*.test.js"     # expect 125 pass
-```
-**Every session, on either PC:** `git pull` before starting; when done, review the diff,
-commit, and `git push` (AL pushes; Claude never does). Avoid working on both PCs at once.
+1. Install Node (`winget install OpenJS.NodeJS.LTS`) and open a NEW terminal.
+2. On GitHub: repo → **Code → Download ZIP** → extract to `Documents\DCVL`.
+3. `cd $HOME\Documents\DCVL` then `node --test "docs/engine/**/*.test.js"` — expect 146 pass.
+4. The GitHub ZIP has no git history. If you also want local history/diffs there:
+   `git init -b main`, `git config user.name "Alpesh Shah"`,
+   `git config user.email "alpesh@nyjcommunity.org"`, `git add -A`, `git commit -m "Start"`.
 
-No GitHub yet? Copy `export/DCVL-backup-<date>.zip` (includes git history) to the other PC
-and unzip to `Documents\DCVL`. Then add the remote later.
+**Switching PCs:** upload your changes to GitHub before you stop, and download the ZIP fresh
+on the other PC before you start. Don't work on both PCs at once — with manual uploads,
+nothing warns you that the same file was changed in two places.
+
+Alternative without GitHub: copy `export/DCVL-backup-<date>.zip` (includes local git
+history) to the other PC and unzip it to `Documents\DCVL`.
 
 ### C. A new Claude Code session (either PC)
 Open the `DCVL` folder in Claude Code and start with:
 
-> Read CLAUDE.md and HANDOFF.md. Run the engine tests and confirm all 125 pass. Then show me
-> the Phase 3 plan and file list, and wait for my approval before writing any code.
+> Read CLAUDE.md and HANDOFF.md. Run the engine tests and confirm all 146 pass. Then tell me
+> where things stand and wait for my next instruction.
 
 ### D. claude.ai (chat or Project)
 claude.ai can't see your files, run Node, or run the tests, so it's best for planning, review
 and drafting code that you then bring back into the repo.
 1. Run `node tools/make-bundle.mjs` → creates `export/DCVL-bundle.md` (every project file in
    one document, this handoff first).
-2. Create a Project; upload `export/DCVL-bundle.md` as project knowledge. (Once the repo is on
-   GitHub you can instead connect the GitHub repo as project knowledge, which stays current.)
+2. Create a Project; upload `export/DCVL-bundle.md` as project knowledge — or connect the
+   GitHub repo `NYJCTournaments/DCVL` as project knowledge (it reflects whatever AL last
+   uploaded; dot-files may be missing if they weren't added by hand).
 3. Paste this into the Project's custom instructions:
 
 > You're helping AL build the DCVL Tournament App. The project knowledge contains every file;
